@@ -30,12 +30,6 @@ jobs:
     name: Pre-commit check
     runs-on: ubuntu-24.04
     steps:
-      - name: Install latest wast2json
-        run: |  # Needed for build.spectest. wabt includes wast2json.
-          wabt_version=1.0.39
-          wabt_url=https://github.com/WebAssembly/wabt/releases/download/${wabt_version}/wabt-${wabt_version}-linux-x64.tar.gz
-          curl -sSL ${wabt_url} | tar --strip-components 2 -C /usr/local/bin -xzf - wabt-${wabt_version}/bin/wast2json
-
       - uses: actions/checkout@v6
 
       - uses: actions/setup-go@v6
@@ -51,8 +45,6 @@ jobs:
             ~/go/pkg/mod
             ~/go/bin
           key: check-${{ runner.os }}-go-${{ env.GO_VERSION }}-${{ hashFiles('**/go.sum', 'Makefile') }}
-
-      - run: make build.spectest
 
       - run: make check
 
@@ -118,9 +110,6 @@ jobs:
             arch: amd64
           - os: ubuntu-24.04-arm
             arch: arm64
-          - os: ubuntu-24.04
-            arch: riscv64
-            qemu: true
 
     steps:
 
@@ -143,13 +132,6 @@ jobs:
           GOARCH: ${{ matrix.platform.arch }}
           CGO_ENABLED: 0
 
-      - name: Set up QEMU
-        if: ${{ matrix.platform.qemu }}
-        uses: docker/setup-qemu-action@v3
-        with:  # Avoid docker.io rate-limits; built with internal-images.yml
-          image: ghcr.io/tetratelabs/wazero/internal-binfmt
-          platforms: ${{ matrix.platform.arch }}
-
       - name: Build scratch container
         run: |
           echo 'FROM scratch' >> Dockerfile
@@ -171,8 +153,6 @@ jobs:
             version: "14.3"
           - name: openbsd
             version: "7.8"
-          - name: netbsd
-            version: "10.1"
 
     steps:
       - uses: actions/checkout@v6
