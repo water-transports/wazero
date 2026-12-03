@@ -1547,6 +1547,9 @@ func testListenerStackIteratorOffset(t *testing.T, r wazero.Runtime) {
 		0x0, 0x0, 0x0, 0x0, // abbrev offset
 		0x0, // asize
 	}
+	// Empty abbreviation table (only the terminating zero). Go 1.27's
+	// debug/dwarf.New() fails without a .debug_abbrev section.
+	minimalDWARFAbbrev := []byte{0x0}
 
 	encoded := binaryencoding.EncodeModule(&wasm.Module{
 		TypeSection: []wasm.FunctionType{
@@ -1592,7 +1595,10 @@ func testListenerStackIteratorOffset(t *testing.T, r wazero.Runtime) {
 			{Name: "f2", Type: wasm.ExternTypeFunc, Index: 1},
 			{Name: "f3", Type: wasm.ExternTypeFunc, Index: 2},
 		},
-		CustomSections: []*wasm.CustomSection{{Name: ".debug_info", Data: minimalDWARFInfo}},
+		CustomSections: []*wasm.CustomSection{
+			{Name: ".debug_info", Data: minimalDWARFInfo},
+			{Name: ".debug_abbrev", Data: minimalDWARFAbbrev},
+		},
 	})
 	decoded, err := binary.DecodeModule(encoded, api.CoreFeaturesV2, 0, false, true, true)
 	require.NoError(t, err)
