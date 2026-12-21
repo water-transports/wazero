@@ -110,9 +110,11 @@ type tcpConnFile struct {
 	// This ensures that reads and writes return experimentalsys.EAGAIN without blocking the caller.
 	nonblock bool
 	// closed is true when closed was called. This ensures proper experimentalsys.EBADF
-	closed   bool
-	rawConn  syscall.RawConn // cached at construction to avoid per-call allocs
-	cachedFd uintptr         // cached at construction to avoid per-call allocs
+	closed bool
+	// [WATER] hostOwned is true when the host inserted tc and closes it itself, see NewTCPConnFile.
+	hostOwned bool
+	rawConn   syscall.RawConn // cached at construction to avoid per-call allocs
+	cachedFd  uintptr         // cached at construction to avoid per-call allocs
 }
 
 func newTcpConn(tc *net.TCPConn) socketapi.TCPConn {
@@ -226,7 +228,10 @@ func (f *tcpConnFile) close() experimentalsys.Errno {
 		return 0
 	}
 	f.closed = true
-	return f.Shutdown(socketapi.SHUT_RDWR)
+	if f.hostOwned { // [WATER] the host closes tc itself
+		return 0
+	}
+	return experimentalsys.UnwrapOSError(f.tc.Close())
 }
 
 // SetNonblock implements the same method as documented on fsapi.File
